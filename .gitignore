@@ -1,0 +1,20 @@
+# Databases & SQLite temp files (download via GitHub Releases)
+data/*.db
+data/*.db-wal
+data/*.db-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Optional local embedding runtime & model weights
+.venv_embed/
+models/
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local configs
+*.local.json
+.env

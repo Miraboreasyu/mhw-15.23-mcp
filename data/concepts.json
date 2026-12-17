@@ -1,0 +1,619 @@
+{
+ "仇恨": [
+  "hate",
+  "aggro",
+  "enmity",
+  "hostility",
+  "threat"
+ ],
+ "仇恨值": [
+  "hate",
+  "hatevalue",
+  "enmity"
+ ],
+ "吸引": [
+  "hate",
+  "target",
+  "aggro"
+ ],
+ "目标": [
+  "target",
+  "lock",
+  "aim"
+ ],
+ "锁定": [
+  "lockon",
+  "lock",
+  "target"
+ ],
+ "伤害": [
+  "damage",
+  "dmg",
+  "attack",
+  "hit"
+ ],
+ "攻击": [
+  "attack",
+  "atk",
+  "hit"
+ ],
+ "会心": [
+  "critical",
+  "crit"
+ ],
+ "暴击": [
+  "critical",
+  "crit"
+ ],
+ "无敌": [
+  "invincible",
+  "invulnerable",
+  "invul",
+  "iframe",
+  "damageguard",
+  "nodamage",
+  "muteki",
+  "superArmor"
+ ],
+ "回避": [
+  "evade",
+  "dodge",
+  "roll",
+  "step"
+ ],
+ "翻滚": [
+  "roll",
+  "evade",
+  "dodge"
+ ],
+ "防御": [
+  "guard",
+  "block",
+  "shield"
+ ],
+ "格挡": [
+  "guard",
+  "block"
+ ],
+ "斩味": [
+  "sharpness",
+  "sharp"
+ ],
+ "属性": [
+  "element",
+  "attribute"
+ ],
+ "火": [
+  "fire"
+ ],
+ "水": [
+  "water"
+ ],
+ "雷": [
+  "thunder",
+  "voltage"
+ ],
+ "冰": [
+  "ice"
+ ],
+ "龙": [
+  "dragon"
+ ],
+ "状态异常": [
+  "status",
+  "ailment",
+  "abnormal"
+ ],
+ "中毒": [
+  "poison"
+ ],
+ "麻痹": [
+  "paralysis",
+  "para"
+ ],
+ "睡眠": [
+  "sleep"
+ ],
+ "眩晕": [
+  "stun",
+  "dizzy"
+ ],
+ "爆破": [
+  "blast",
+  "explosion"
+ ],
+ "陷阱": [
+  "trap",
+  "pitfall",
+  "shock"
+ ],
+ "投射器": [
+  "slinger",
+  "projectile",
+  "ammo",
+  "bullet"
+ ],
+ "弹药": [
+  "ammo",
+  "bullet"
+ ],
+ "钩爪": [
+  "clutch",
+  "claw",
+  "grapple"
+ ],
+ "骑乘": [
+  "mount",
+  "ride"
+ ],
+ "部位": [
+  "part",
+  "hitzone",
+  "weak"
+ ],
+ "肉质": [
+  "hitgroup",
+  "weakpoint",
+  "multiplier",
+  "damageRate"
+ ],
+ "任务": [
+  "quest",
+  "mission",
+  "objective"
+ ],
+ "道具": [
+  "item",
+  "consume",
+  "use"
+ ],
+ "装备": [
+  "equipment",
+  "weapon",
+  "armor",
+  "gear"
+ ],
+ "武器": [
+  "weapon"
+ ],
+ "防具": [
+  "armor"
+ ],
+ "技能": [
+  "skill",
+  "ability"
+ ],
+ "装饰品": [
+  "deco",
+  "jewel",
+  "ornament"
+ ],
+ "护石": [
+  "charm"
+ ],
+ "商店": [
+  "shop",
+  "store",
+  "buy"
+ ],
+ "采集": [
+  "gather",
+  "collect",
+  "mining"
+ ],
+ "地图": [
+  "map",
+  "area",
+  "field"
+ ],
+ "随从猫": [
+  "otomo",
+  "palico"
+ ],
+ "环境生物": [
+  "endemic",
+  "pet"
+ ],
+ "怪物": [
+  "em",
+  "enemy",
+  "monster"
+ ],
+ "猎人": [
+  "hm",
+  "hunter",
+  "player"
+ ],
+ "玩家": [
+  "player",
+  "user"
+ ],
+ "存档": [
+  "save",
+  "savegame"
+ ],
+ "网络": [
+  "network",
+  "session",
+  "net",
+  "online"
+ ],
+ "动作": [
+  "action",
+  "motion",
+  "anim"
+ ],
+ "状态机": [
+  "fsm",
+  "state",
+  "transition"
+ ],
+ "计时器": [
+  "timer",
+  "time",
+  "cooldown"
+ ],
+ "寻路": [
+  "path",
+  "navi",
+  "move"
+ ],
+ "声音": [
+  "sound",
+  "se",
+  "bgm",
+  "audio"
+ ],
+ "界面": [
+  "ui",
+  "menu",
+  "hud"
+ ],
+ "摄像机": [
+  "camera",
+  "cam"
+ ],
+ "参数": [
+  "param",
+  "tune",
+  "setting",
+  "config"
+ ],
+ "动画": [
+  "anim",
+  "animation",
+  "motion"
+ ],
+ "死亡": [
+  "death",
+  "dead",
+  "die"
+ ],
+ "体力": [
+  "hp",
+  "health",
+  "life"
+ ],
+ "耐力": [
+  "stamina"
+ ],
+ "锋利度": [
+  "sharpness"
+ ],
+ "任务板": [
+  "questboard",
+  "quest"
+ ],
+ "集会所": [
+  "hub",
+  "gathering"
+ ],
+ "斗技场": [
+  "arena"
+ ],
+ "衣装": [
+  "mantle"
+ ],
+ "特殊装备": [
+  "mantle",
+  "special"
+ ],
+ "护符": [
+  "charm"
+ ],
+ "素材": [
+  "material",
+  "item"
+ ],
+ "报酬": [
+  "reward"
+ ],
+ "捕获": [
+  "capture",
+  "tranq",
+  "capturenet"
+ ],
+ "討伐": [
+  "kill",
+  "slay",
+  "hunt"
+ ],
+ "掉落": [
+  "drop",
+  "reward",
+  "loot",
+  "item"
+ ],
+ "时间限制": [
+  "timelimit",
+  "timeover",
+  "questtime",
+  "limittime",
+  "timeup"
+ ],
+ "属性异常": [
+  "blight",
+  "element",
+  "abnormal"
+ ],
+ "耐性": [
+  "resist",
+  "resistance"
+ ],
+ "血量": [
+  "hp",
+  "health",
+  "life"
+ ],
+ "疲劳": [
+  "stamina",
+  "fatigue",
+  "exhaust"
+ ],
+ "发怒": [
+  "enrage",
+  "anger",
+  "fury",
+  "rage"
+ ],
+ "音爆": [
+  "sonic",
+  "soundbomb"
+ ],
+ "受击": [
+  "damaged",
+  "reaction",
+  "hit"
+ ],
+ "硬直": [
+  "flick",
+  "stagger",
+  "stun"
+ ],
+ "破坏": [
+  "break",
+  "destroy",
+  "partbreak"
+ ],
+ "投射": [
+  "slinger",
+  "projectile",
+  "shot"
+ ],
+ "集会": [
+  "gathering",
+  "lobby",
+  "session"
+ ],
+ "据点": [
+  "base",
+  "camp",
+  "hub"
+ ],
+ "联机": [
+  "network",
+  "net",
+  "multiplayer",
+  "session"
+ ],
+ "队友": [
+  "member",
+  "player",
+  "buddy"
+ ],
+ "导虫": [
+  "scoutfly",
+  "guide",
+  "insect"
+ ],
+ "坐骑": [
+  "ride",
+  "mount",
+  "raider"
+ ],
+ "钓鱼": [
+  "fish",
+  "fishing"
+ ],
+ "烤肉": [
+  "meat",
+  "bbq",
+  "roast"
+ ],
+ "回复": [
+  "heal",
+  "recover",
+  "recovery",
+  "cure"
+ ],
+ "药": [
+  "potion",
+  "medicine",
+  "drug"
+ ],
+ "居合": [
+  "iai",
+  "sheath"
+ ],
+ "太刀": [
+  "longsword",
+  "katana",
+  "wp01"
+ ],
+ "大剑": [
+  "greatsword",
+  "great_sword",
+  "wp00"
+ ],
+ "盾斧": [
+  "chargeblade",
+  "charge_blade",
+  "wp09"
+ ],
+ "斩击斧": [
+  "switchaxe",
+  "switch_axe",
+  "wp08"
+ ],
+ "操虫棍": [
+  "insectglaive",
+  "insect_glaive",
+  "wp10"
+ ],
+ "重弩": [
+  "heavya",
+  "hbg",
+  "heavybowgun",
+  "heavy_bowgun",
+  "wp12"
+ ],
+ "轻弩": [
+  "lighta",
+  "lbg",
+  "lightbowgun",
+  "light_bowgun",
+  "wp11"
+ ],
+ "弓": [
+  "bow",
+  "wp13"
+ ],
+ "铳枪": [
+  "gunlance",
+  "gun_lance",
+  "wp07"
+ ],
+ "长枪": [
+  "lance",
+  "wp06"
+ ],
+ "双剑": [
+  "dualswords",
+  "dualblades",
+  "dual_blades",
+  "wp03"
+ ],
+ "片手": [
+  "swordshield",
+  "sword_shield",
+  "wp02"
+ ],
+ "锤": [
+  "hammer",
+  "wp04"
+ ],
+ "狩猎笛": [
+  "huntinghorn",
+  "hunting_horn",
+  "wp05"
+ ],
+ "大小金": [
+  "size",
+  "scale",
+  "crown"
+ ],
+ "调查任务": [
+  "investigation",
+  "invest"
+ ],
+ "聚魔之地": [
+  "guidinglands"
+ ],
+ "客制": [
+  "custom",
+  "augment"
+ ],
+ "黑龙": [
+  "fatalis"
+ ],
+ "贝希摩斯": [
+  "behemoth"
+ ],
+ "鹿首精": [
+  "leshen"
+ ],
+ "冥赤": [
+  "safi"
+ ],
+ "煌黑": [
+  "alatreon"
+ ],
+ "熔山": [
+  "zora"
+ ],
+ "出招": [
+  "action",
+  "attack",
+  "motion",
+  "skill",
+  "move",
+  "thk",
+  "think",
+  "command"
+ ],
+ "招式": [
+  "action",
+  "attack",
+  "motion",
+  "skill",
+  "move"
+ ],
+ "思考": [
+  "think",
+  "thk",
+  "brain",
+  "decision"
+ ],
+ "行为": [
+  "behavior",
+  "behaviour",
+  "action",
+  "ai"
+ ],
+ "AI": [
+  "ai",
+  "think",
+  "thk",
+  "behavior",
+  "enemy"
+ ],
+ "动作选择": [
+  "action",
+  "select",
+  "choice",
+  "decision",
+  "next"
+ ],
+ "转阶段": [
+  "phase",
+  "transition",
+  "stage",
+  "modechange",
+  "mode"
+ ],
+ "挥砍": [
+  "slash",
+  "swing",
+  "attack"
+ ]
+}

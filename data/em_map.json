@@ -1,0 +1,365 @@
+{
+ "base": {
+  "001": "Rathian",
+  "002": "Rathalos",
+  "007": "Diablos",
+  "011": "Kirin",
+  "013": "Fatalis",
+  "018": "Yian Garuga",
+  "023": "Rajang",
+  "024": "Kushala Daora",
+  "026": "Lunastra",
+  "027": "Teostra",
+  "032": "Tigrex",
+  "036": "Lavasioth",
+  "037": "Nargacuga",
+  "042": "Barioth",
+  "043": "Deviljho",
+  "044": "Barroth",
+  "045": "Uragaan",
+  "050": "Alatreon",
+  "057": "Zinogre",
+  "063": "Brachydios",
+  "080": "Glavenus",
+  "100": "Anjanath",
+  "101": "Great Jagras",
+  "102": "Pukei-Pukei",
+  "103": "Nergigante",
+  "104": "Safi'jiiva",
+  "105": "Xeno'jiiva",
+  "106": "Zorah Magdaros",
+  "107": "Kulu-Ya-Ku",
+  "108": "Jyuratodus",
+  "109": "Tobi-Kadachi",
+  "110": "Paolumu",
+  "111": "Legiana",
+  "112": "Great Girros",
+  "113": "Odogaron",
+  "114": "Radobaan",
+  "115": "Vaal Hazak",
+  "116": "Dodogama",
+  "117": "Kulve Taroth",
+  "118": "Bazelgeuse",
+  "120": "Tzitzi-Ya-Ku",
+  "121": "Behemoth",
+  "122": "Beotodus",
+  "123": "Banbaro",
+  "124": "Velkhana",
+  "125": "Namielle",
+  "126": "Shara Ishvalda",
+  "127": "Leshen"
+ },
+ "details": {
+  "100": {
+   "name": "Anjanath",
+   "variants": {
+    "00": "Anjanath",
+    "01": "Fulgur Anjanath"
+   }
+  },
+  "002": {
+   "name": "Rathalos",
+   "variants": {
+    "00": "Rathalos",
+    "01": "Azure Rathalos",
+    "02": "Silver Rathalos"
+   }
+  },
+  "106": {
+   "name": "Zorah Magdaros",
+   "variants": {
+    "00": "Zorah Magdaros"
+   }
+  },
+  "101": {
+   "name": "Great Jagras",
+   "variants": {
+    "00": "Great Jagras"
+   }
+  },
+  "001": {
+   "name": "Rathian",
+   "variants": {
+    "00": "Rathian",
+    "01": "Pink Rathian",
+    "02": "Gold Rathian"
+   }
+  },
+  "007": {
+   "name": "Diablos",
+   "variants": {
+    "00": "Diablos",
+    "01": "Black Diablos"
+   }
+  },
+  "011": {
+   "name": "Kirin",
+   "variants": {
+    "00": "Kirin"
+   }
+  },
+  "121": {
+   "name": "Behemoth",
+   "variants": {
+    "00": "Behemoth"
+   }
+  },
+  "024": {
+   "name": "Kushala Daora",
+   "variants": {
+    "00": "Kushala Daora"
+   }
+  },
+  "026": {
+   "name": "Lunastra",
+   "variants": {
+    "00": "Lunastra"
+   }
+  },
+  "027": {
+   "name": "Teostra",
+   "variants": {
+    "00": "Teostra"
+   }
+  },
+  "036": {
+   "name": "Lavasioth",
+   "variants": {
+    "00": "Lavasioth"
+   }
+  },
+  "043": {
+   "name": "Deviljho",
+   "variants": {
+    "00": "Deviljho",
+    "05": "Savage Deviljho"
+   }
+  },
+  "044": {
+   "name": "Barroth",
+   "variants": {
+    "00": "Barroth"
+   }
+  },
+  "045": {
+   "name": "Uragaan",
+   "variants": {
+    "00": "Uragaan"
+   }
+  },
+  "127": {
+   "name": "Leshen",
+   "variants": {
+    "00": "Leshen",
+    "01": "Ancient Leshen"
+   }
+  },
+  "102": {
+   "name": "Pukei-Pukei",
+   "variants": {
+    "00": "Pukei-Pukei",
+    "01": "Coral Pukei-Pukei"
+   }
+  },
+  "103": {
+   "name": "Nergigante",
+   "variants": {
+    "00": "Nergigante",
+    "05": "Ruiner Nergigante"
+   }
+  },
+  "105": {
+   "name": "Xeno'jiiva",
+   "variants": {
+    "00": "Xeno'jiiva"
+   }
+  },
+  "107": {
+   "name": "Kulu-Ya-Ku",
+   "variants": {
+    "00": "Kulu-Ya-Ku"
+   }
+  },
+  "120": {
+   "name": "Tzitzi-Ya-Ku",
+   "variants": {
+    "00": "Tzitzi-Ya-Ku"
+   }
+  },
+  "108": {
+   "name": "Jyuratodus",
+   "variants": {
+    "00": "Jyuratodus"
+   }
+  },
+  "109": {
+   "name": "Tobi-Kadachi",
+   "variants": {
+    "00": "Tobi-Kadachi",
+    "01": "Viper Tobi-Kadachi"
+   }
+  },
+  "110": {
+   "name": "Paolumu",
+   "variants": {
+    "00": "Paolumu",
+    "01": "Nightshade Paolumu"
+   }
+  },
+  "111": {
+   "name": "Legiana",
+   "variants": {
+    "00": "Legiana",
+    "05": "Shrieking Legiana"
+   }
+  },
+  "112": {
+   "name": "Great Girros",
+   "variants": {
+    "00": "Great Girros"
+   }
+  },
+  "113": {
+   "name": "Odogaron",
+   "variants": {
+    "00": "Odogaron",
+    "01": "Ebony Odogaron"
+   }
+  },
+  "114": {
+   "name": "Radobaan",
+   "variants": {
+    "00": "Radobaan"
+   }
+  },
+  "115": {
+   "name": "Vaal Hazak",
+   "variants": {
+    "00": "Vaal Hazak",
+    "05": "Blackveil Vaal Hazak"
+   }
+  },
+  "116": {
+   "name": "Dodogama",
+   "variants": {
+    "00": "Dodogama"
+   }
+  },
+  "117": {
+   "name": "Kulve Taroth",
+   "variants": {
+    "00": "Kulve Taroth"
+   }
+  },
+  "118": {
+   "name": "Bazelgeuse",
+   "variants": {
+    "00": "Bazelgeuse",
+    "05": "Seething Bazelgeuse"
+   }
+  },
+  "032": {
+   "name": "Tigrex",
+   "variants": {
+    "00": "Tigrex",
+    "01": "Brute Tigrex"
+   }
+  },
+  "037": {
+   "name": "Nargacuga",
+   "variants": {
+    "00": "Nargacuga"
+   }
+  },
+  "042": {
+   "name": "Barioth",
+   "variants": {
+    "00": "Barioth",
+    "05": "Frostfang Barioth"
+   }
+  },
+  "063": {
+   "name": "Brachydios",
+   "variants": {
+    "00": "Brachydios",
+    "05": "Raging Brachydios"
+   }
+  },
+  "080": {
+   "name": "Glavenus",
+   "variants": {
+    "00": "Glavenus",
+    "01": "Acidic Glavenus"
+   }
+  },
+  "122": {
+   "name": "Beotodus",
+   "variants": {
+    "00": "Beotodus"
+   }
+  },
+  "123": {
+   "name": "Banbaro",
+   "variants": {
+    "00": "Banbaro"
+   }
+  },
+  "124": {
+   "name": "Velkhana",
+   "variants": {
+    "00": "Velkhana"
+   }
+  },
+  "125": {
+   "name": "Namielle",
+   "variants": {
+    "00": "Namielle"
+   }
+  },
+  "126": {
+   "name": "Shara Ishvalda",
+   "variants": {
+    "00": "Shara Ishvalda"
+   }
+  },
+  "050": {
+   "name": "Alatreon",
+   "variants": {
+    "00": "Alatreon"
+   }
+  },
+  "018": {
+   "name": "Yian Garuga",
+   "variants": {
+    "00": "Yian Garuga",
+    "05": "Scarred Yian Garuga"
+   }
+  },
+  "023": {
+   "name": "Rajang",
+   "variants": {
+    "00": "Rajang",
+    "05": "Furious Rajang"
+   }
+  },
+  "057": {
+   "name": "Zinogre",
+   "variants": {
+    "00": "Zinogre",
+    "01": "Stygian Zinogre"
+   }
+  },
+  "104": {
+   "name": "Safi'jiiva",
+   "variants": {
+    "00": "Safi'jiiva"
+   }
+  },
+  "013": {
+   "name": "Fatalis",
+   "variants": {
+    "00": "Fatalis"
+   }
+  }
+ }
+}

@@ -236,10 +236,21 @@ class SemanticQueryEngine:
         mhw_db: Path | str = DEFAULT_MHW_DB,
         decomp_db: Path | str = DEFAULT_DECOMP_DB,
         concepts_path: Path | str = DEFAULT_CONCEPTS,
+        overlay_registry: Any | None = None,
+        overlays: list[str] | None = None,
     ):
         self.ai_db_path = Path(ai_db)
         self.mhw_db_path = Path(mhw_db)
         self.decomp_db_path = Path(decomp_db)
+        if overlay_registry is not None:
+            self.overlays = overlay_registry
+        else:
+            from overlay_loader import OverlayRegistry, parse_overlay_env  # type: ignore
+
+            ov_dirs = list(overlays) if overlays is not None else parse_overlay_env()
+            self.overlays = OverlayRegistry(ov_dirs)
+        if not self.decomp_db_path.is_file() and getattr(self.overlays, "decomp_db_path", None):
+            self.decomp_db_path = Path(self.overlays.decomp_db_path)
         self._cache_lock = threading.Lock()
         self._dense_lock = threading.Lock()
         self._dense_init_done = False
@@ -273,6 +284,8 @@ class SemanticQueryEngine:
                 self.concepts = json.loads(cp.read_text(encoding="utf-8"))
             except Exception:
                 pass
+        if getattr(self.overlays, "enabled", False):
+            self.concepts = self.overlays.merge_concepts(self.concepts)
 
         # Optional read-only overlay of cross-function aggregated L1 field names
         self.agg_fields: dict[str, dict[str, dict]] = {}
@@ -439,6 +452,57 @@ class SemanticQueryEngine:
             """
         ).fetchall()
 
+        base_rows = [dict(r) for r in rows]
+        # Apply in-memory L3_VERIFIED overlays from mounted Overlay Packs (never mutates base DB)
+        ov_funcs: dict[int, dict[str, Any]] = getattr(self.overlays, "functions", {}) if getattr(self.overlays, "enabled", False) else {}
+        if ov_funcs:
+            by_addr = {int(r["addr"]): r for r in base_rows}
+            for o_addr, ov in ov_funcs.items():
+                hooks_j = json.dumps(ov.get("mod_hooks") or [], ensure_ascii=False)
+                fhints_j = json.dumps(ov.get("field_hints") or [], ensure_ascii=False)
+                cur = by_addr.get(o_addr)
+                if cur is not None:
+                    if ov.get("name"):
+                        cur["suggested_name"] = str(ov["name"])
+                    if ov.get("subsystem"):
+                        cur["subsystem"] = str(ov["subsystem"])
+                    if ov.get("role"):
+                        cur["role"] = str(ov["role"])
+                    if ov.get("summary_zh"):
+                        cur["summary_zh"] = str(ov["summary_zh"])
+                    if ov.get("summary_en"):
+                        cur["summary_en"] = str(ov["summary_en"])
+                    if ov.get("mod_hooks"):
+                        cur["mod_hooks_json"] = hooks_j
+                    if ov.get("field_hints"):
+                        cur["field_hints_json"] = fhints_j
+                    cur["evidence_tier"] = str(ov.get("evidence_tier") or "L3_VERIFIED")
+                    cur["review_status"] = str(ov.get("review_status") or "verified_l3")
+                    cur["confidence"] = float(ov.get("confidence") or 0.99)
+                else:
+                    nm = str(ov.get("name") or f"FUN_{o_addr:x}")
+                    ns = nm.split("::")[0] if "::" in nm else "Global"
+                    new_row = {
+                        "addr": o_addr,
+                        "hex": f"0x{o_addr:x}",
+                        "suggested_name": nm,
+                        "subsystem": str(ov.get("subsystem") or ov.get("domain") or "unassigned"),
+                        "role": str(ov.get("role") or "verified_entry"),
+                        "summary_zh": str(ov.get("summary_zh") or ""),
+                        "summary_en": str(ov.get("summary_en") or ""),
+                        "mod_hooks_json": hooks_j,
+                        "field_hints_json": fhints_j,
+                        "evidence_tier": str(ov.get("evidence_tier") or "L3_VERIFIED"),
+                        "confidence": float(ov.get("confidence") or 0.99),
+                        "review_status": str(ov.get("review_status") or "verified_l3"),
+                        "orig_name": str(ov.get("orig_name") or nm),
+                        "orig_ns": ns,
+                        "size": int(ov.get("size") or 0),
+                        "ncallers": int(ov.get("ncallers") or 0),
+                    }
+                    base_rows.append(new_row)
+                    by_addr[o_addr] = new_row
+
         # Pull raw referenced ASCII strings & 1-hop named call-graph symbols from mhw.db (never comments!)
         mhw_str_graph: dict[int, tuple[str, str]] = {}
         if self.mhw is not None:
@@ -459,7 +523,7 @@ class SemanticQueryEngine:
         re_cjk_run = re.compile(r"[\u4e00-\u9fff]{2,}")
         re_asc_run = re.compile(r"[a-z0-9_:]{2,}")
 
-        for idx, r in enumerate(rows):
+        for idx, r in enumerate(base_rows):
             addr_int = int(r["addr"])
             addr_to_idx[addr_int] = idx
             st_b, gr_b = mhw_str_graph.get(addr_int, ("", ""))
@@ -995,20 +1059,31 @@ class SemanticQueryEngine:
             parsed_fields.append((r, rd, wr))
 
         name_map = self._resolve_func_briefs(sample_addrs)
+        ov_sf: dict[tuple[str, int], dict[str, Any]] = getattr(self.overlays, "struct_fields", {}) if getattr(self.overlays, "enabled", False) else {}
         out_fields = []
+        seen_sf: set[tuple[str, int]] = set()
         for r, rd, wr in parsed_fields:
             off_hex = f"0x{r['offset']:x}"
             sem_name = r["semantic_name"]
             inf_type = r["inferred_type"]
             ev_tier = r["evidence_tier"]
-            if not sem_name:
+            sf_key = (r["owner_key"].lower(), int(r["offset"]))
+            seen_sf.add(sf_key)
+            ov_f = ov_sf.get(sf_key)
+            if ov_f:
+                if ov_f.get("semantic_name"):
+                    sem_name = str(ov_f["semantic_name"])
+                if ov_f.get("inferred_type"):
+                    inf_type = str(ov_f["inferred_type"])
+                ev_tier = str(ov_f.get("evidence_tier") or "L3_VERIFIED")
+            elif not sem_name:
                 ov = self.agg_fields.get(r["owner_key"], {}).get(off_hex)
                 if ov:
                     sem_name = ov.get("semantic_name", "")
                     if not inf_type:
                         inf_type = ov.get("inferred_type", "")
                     ev_tier = f"{ev_tier}+L1_agg"
-            out_fields.append({
+            item_f = {
                 "owner_key": r["owner_key"],
                 "offset": off_hex,
                 "offset_dec": r["offset"],
@@ -1021,7 +1096,38 @@ class SemanticQueryEngine:
                 "conflict_flag": bool(r["conflict_flag"]),
                 "sample_writers": [name_map.get(hx.lower(), {"addr": hx}) for hx in wr[:5]],
                 "sample_readers": [name_map.get(hx.lower(), {"addr": hx}) for hx in rd[:5]],
-            })
+            }
+            if ov_f and ov_f.get("summary_zh"):
+                item_f["summary_zh"] = str(ov_f["summary_zh"])
+            out_fields.append(item_f)
+
+        # Prepend any overlay-only verified struct fields matching query
+        if ov_sf:
+            extra_ov = []
+            for (ok_low, off_v), ov_f in ov_sf.items():
+                if (ok_low, off_v) in seen_sf:
+                    continue
+                if owner_q and owner_q.lower() not in ok_low:
+                    continue
+                if off_int is not None and off_v != off_int:
+                    continue
+                extra_ov.append({
+                    "owner_key": ov_f["owner_key"],
+                    "offset": f"0x{off_v:x}",
+                    "offset_dec": off_v,
+                    "access_size": int(ov_f.get("access_size") or 0),
+                    "inferred_type": str(ov_f.get("inferred_type") or ""),
+                    "semantic_name": str(ov_f.get("semantic_name") or ""),
+                    "summary_zh": str(ov_f.get("summary_zh") or ""),
+                    "readers_cnt": 0,
+                    "writers_cnt": 0,
+                    "evidence_tier": str(ov_f.get("evidence_tier") or "L3_VERIFIED"),
+                    "conflict_flag": False,
+                    "sample_writers": [],
+                    "sample_readers": [],
+                })
+            if extra_ov:
+                out_fields = (extra_ov + out_fields)[:limit]
 
         return {
             "owner_query": owner_q,
@@ -1366,7 +1472,8 @@ class SemanticQueryEngine:
         addr = _parse_addr(address)
         fc = self.ai.execute("SELECT * FROM func_classification WHERE addr=?", (addr,)).fetchone()
         sem = self.ai.execute("SELECT * FROM ai_func_semantics WHERE addr=?", (addr,)).fetchone()
-        if not fc and not sem:
+        ov_fn = self.overlays.functions.get(addr) if getattr(self.overlays, "enabled", False) else None
+        if not fc and not sem and not ov_fn:
             return {"error": f"address not found: 0x{addr:x}"}
 
         card: dict[str, Any] = {
@@ -1378,24 +1485,50 @@ class SemanticQueryEngine:
             "strings": [],
             "class_layout": None,
         }
-        if sem:
-            card["semantics"] = {
-                "suggested_name": sem["suggested_name"],
-                "subsystem": sem["subsystem"],
-                "role": sem["role"],
-                "summary_zh": sem["summary_zh"],
-                "summary_en": sem["summary_en"],
-                "inputs": _safe_json(sem["inputs_json"], []),
-                "outputs": _safe_json(sem["outputs_json"], []),
-                "mod_hooks": _safe_json(sem["mod_hooks_json"], []),
-                "field_hints": _safe_json(sem["field_hints_json"], []),
-                "evidence_tier": sem["evidence_tier"],
-                "review_status": sem["review_status"],
-                "confidence": sem["confidence"],
-                "model": sem["model"],
-                "reviewed_by": sem["reviewed_by"],
-                "updated_at": sem["updated_at"],
+        sem_effective = dict(sem) if sem else None
+        if ov_fn:
+            base_sem = sem_effective or {}
+            sem_effective = {
+                "suggested_name": ov_fn.get("name") or base_sem.get("suggested_name") or f"FUN_{addr:x}",
+                "subsystem": ov_fn.get("subsystem") or base_sem.get("subsystem") or ov_fn.get("domain") or "unassigned",
+                "role": ov_fn.get("role") or base_sem.get("role") or "verified_entry",
+                "summary_zh": ov_fn.get("summary_zh") or base_sem.get("summary_zh") or "",
+                "summary_en": ov_fn.get("summary_en") or base_sem.get("summary_en") or "",
+                "inputs_json": base_sem.get("inputs_json") or "[]",
+                "outputs_json": base_sem.get("outputs_json") or "[]",
+                "mod_hooks_json": json.dumps(ov_fn.get("mod_hooks") or _safe_json(base_sem.get("mod_hooks_json"), []), ensure_ascii=False),
+                "field_hints_json": json.dumps(ov_fn.get("field_hints") or _safe_json(base_sem.get("field_hints_json"), []), ensure_ascii=False),
+                "evidence_tier": ov_fn.get("evidence_tier") or "L3_VERIFIED",
+                "review_status": ov_fn.get("review_status") or "verified_l3",
+                "confidence": float(ov_fn.get("confidence") or 0.99),
+                "model": f"overlay:{ov_fn.get('overlay', 'local')}",
+                "reviewed_by": ov_fn.get("verified_by") or ov_fn.get("domain") or "overlay",
+                "updated_at": ov_fn.get("updated_at") or base_sem.get("updated_at") or "",
             }
+        if sem_effective:
+            card["semantics"] = {
+                "suggested_name": sem_effective["suggested_name"],
+                "subsystem": sem_effective["subsystem"],
+                "role": sem_effective["role"],
+                "summary_zh": sem_effective["summary_zh"],
+                "summary_en": sem_effective["summary_en"],
+                "inputs": _safe_json(sem_effective["inputs_json"], []),
+                "outputs": _safe_json(sem_effective["outputs_json"], []),
+                "mod_hooks": _safe_json(sem_effective["mod_hooks_json"], []),
+                "field_hints": _safe_json(sem_effective["field_hints_json"], []),
+                "evidence_tier": sem_effective["evidence_tier"],
+                "review_status": sem_effective["review_status"],
+                "confidence": sem_effective["confidence"],
+                "model": sem_effective["model"],
+                "reviewed_by": sem_effective["reviewed_by"],
+                "updated_at": sem_effective["updated_at"],
+            }
+        if ov_fn and ov_fn.get("callsite_comments"):
+            card["callsite_comments"] = ov_fn["callsite_comments"]
+        if getattr(self.overlays, "enabled", False):
+            rnotes = self.overlays.research_for_address(addr)
+            if rnotes:
+                card["research_notes"] = rnotes
 
         if fc and fc["orig_ns"] and fc["orig_ns"] != "Global":
             cl = self.ai.execute(
@@ -1431,7 +1564,7 @@ class SemanticQueryEngine:
                 raw_c = (dr["code"] or "")[:12000]
                 card["decomp_sig"] = dr["sig"]
                 if readable:
-                    card["readable_code"] = self.render_readable_decomp(addr, raw_c, fc, sem)
+                    card["readable_code"] = self.render_readable_decomp(addr, raw_c, fc, sem_effective)
                 if include_decomp:
                     card["decomp_code"] = raw_c
 
@@ -1457,7 +1590,7 @@ class SemanticQueryEngine:
                 "SELECT route, priority_tier, wave, status, count(*) FROM llm_jobs GROUP BY route, priority_tier, wave, status ORDER BY 1,2,3,4"
             )
         ]
-        return {
+        res = {
             "schema_meta": meta,
             "semantics_by_tier": tiers,
             "l1_by_review_status": reviews,
@@ -1472,6 +1605,13 @@ class SemanticQueryEngine:
             "decomp_cache_available": self.dec is not None,
             "jobs": jobs,
         }
+        if getattr(self.overlays, "enabled", False):
+            ov_sum = self.overlays.summary()
+            res["overlays"] = ov_sum
+            if ov_sum["total_l3_functions"]:
+                res["semantics_by_tier"] = dict(tiers)
+                res["semantics_by_tier"]["L3_VERIFIED"] = ov_sum["total_l3_functions"]
+        return res
 
     # ------------------------------------------------------------------
     # Helper & MCP Dispatch

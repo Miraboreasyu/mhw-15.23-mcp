@@ -68,6 +68,7 @@ Add to Claude Desktop, Cursor, VS Code, Codex, or Antigravity MCP config:
 ```
 
 - `semantic_ai.db` is auto-detected from `data/semantic_ai.db` (override via `--ai-db` or `MHW_AI_DB`; pass `--ai-db ""` to force Zero-AI Mode).
+- **Bring Your Own Findings (Overlay Packs)**: pass `--overlay /path/to/my-findings` (repeatable, or set `MHW_OVERLAYS`) to mount your own plain-text `L3_VERIFIED` symbols, verified offsets, and hot-reloaded `research.json` cards in memory without mutating the base databases. See [OVERLAYS.md](OVERLAYS.md).
 - Both databases are opened read-only (`mode=ro`).
 
 ### 4. CLI Usage (Optional)
@@ -88,12 +89,13 @@ python server/semantic_query.py stats
 
 ---
 
-## Tool Overview (13 MCP Tools)
+## Tool Overview (13 Base MCP Tools + Optional `search_research`)
 
-See [TOOLS.md](TOOLS.md) for full parameter schemas and examples.
+See [TOOLS.md](TOOLS.md) for full parameter schemas and [OVERLAYS.md](OVERLAYS.md) for mounting local/private `L3_VERIFIED` overlay packs.
 
 - **Base Disassembly (`mhw.db`, always available)**: `search_code`, `grep_code`, `get_function`, `list_region`, `call_graph`, `list_module`, `db_stats`
 - **Offsets & Hybrid Semantic Sidecar (`semantic_ai.db`, optional)**: `search_semantic`, `lookup_struct_field`, `lookup_asset_bridge`, `get_subsystem_atlas`, `get_semantic_card`, `ai_db_stats`
+- **Overlay Research Cards (`--overlay`, optional)**: `search_research` (enabled automatically when one or more Overlay Packs are mounted)
 
 ---
 

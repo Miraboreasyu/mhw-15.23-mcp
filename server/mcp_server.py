@@ -33,6 +33,11 @@ try:
 except Exception:
     AI_MCP_TOOLS = []
     SemanticQueryEngine = None
+try:
+    from overlay_loader import OverlayRegistry, parse_overlay_env  # type: ignore
+except Exception:
+    OverlayRegistry = None
+    parse_overlay_env = lambda _=None: []  # noqa: E731
 
 try:
     sys.stdin.reconfigure(encoding="utf-8", errors="replace")
@@ -119,9 +124,13 @@ def score_row(fullname, params, comment, strings, module, terms, graph, rank=0.0
 
 
 class Index:
-    def __init__(self, path, ai_db_path=None):
+    def __init__(self, path, ai_db_path=None, overlay_dirs=None, decomp_db_path=None):
         self.path = path
+        ov_list = list(overlay_dirs) if overlay_dirs is not None else parse_overlay_env()
+        self.overlays = OverlayRegistry(ov_list) if OverlayRegistry is not None else None
         self.concepts = load_concepts()
+        if self.overlays is not None and self.overlays.enabled:
+            self.concepts = self.overlays.merge_concepts(self.concepts)
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.create_function(
@@ -131,7 +140,10 @@ class Index:
         ai_path = AI_DB_PATH if ai_db_path is None else ai_db_path
         if SemanticQueryEngine is not None and ai_path and os.path.isfile(ai_path):
             try:
-                self.ai_engine = SemanticQueryEngine(ai_db=ai_path, mhw_db=path)
+                kw = {"ai_db": ai_path, "mhw_db": path, "overlay_registry": self.overlays}
+                if decomp_db_path:
+                    kw["decomp_db"] = decomp_db_path
+                self.ai_engine = SemanticQueryEngine(**kw)
                 # Pre-warm inverted index in background so MCP startup stays instant (<50ms)
                 t = threading.Thread(target=self._prewarm_ai_index, daemon=True)
                 t.start()
@@ -164,9 +176,14 @@ class Index:
         terms, zh = expand(query, self.concepts)
         if not terms:
             g = self.grep_code(query, "all", False, min(limit, 20))
-            return {"query": query, "grep_fallback": True, "results": g["matches"],
-                    "hint": "没有识别到概念词，已退化为子串检索；也可直接调用 grep_code(pattern, regex=true)。",
-                    "known_concepts": list(self.concepts)[:40]}
+            out_fb = {"query": query, "grep_fallback": True, "results": g["matches"],
+                      "hint": "没有识别到概念词，已退化为子串检索；也可直接调用 grep_code(pattern, regex=true)。",
+                      "known_concepts": list(self.concepts)[:40]}
+            if self.overlays is not None and self.overlays.enabled:
+                rnotes = self.overlays.search_research(query, limit)
+                if rnotes:
+                    out_fb["research_notes"] = rnotes
+            return out_fb
 
         rows = self.fts(terms, module)
         scored = []
@@ -230,6 +247,10 @@ class Index:
                "results": results,
                "regions": [dict(g, lo=hex(g["lo"]), hi=hex(g["hi"]))
                            for g in regions.values()]}
+        if self.overlays is not None and self.overlays.enabled:
+            rnotes = self.overlays.search_research(query, limit)
+            if rnotes:
+                out["research_notes"] = rnotes
         if dres:
             out["data_symbols"] = dres
         if not results:
@@ -326,10 +347,15 @@ class Index:
                                 "name": r["fullname"], "var": r["var"],
                                 "text": snip(r["comment"])})
 
-        return {"pattern": pat, "regex": bool(regex), "scope": scope,
-                "counts": counts, "matches": matches[:limit * 5],
-                "hint": "literal substring by default; set regex=true for regex syntax. "
-                        "Addresses are VA; use get_function for details."}
+        out_g = {"pattern": pat, "regex": bool(regex), "scope": scope,
+                 "counts": counts, "matches": matches[:limit * 5],
+                 "hint": "literal substring by default; set regex=true for regex syntax. "
+                         "Addresses are VA; use get_function for details."}
+        if self.overlays is not None and self.overlays.enabled and scope in ("all", "comments"):
+            rnotes = self.overlays.search_research(pat, limit, regex=regex, literal=not regex)
+            if rnotes:
+                out_g["research_notes"] = rnotes
+        return out_g
 
     def get_function(self, address):
         try:
@@ -337,12 +363,27 @@ class Index:
         except (TypeError, ValueError):
             return {"error": "address must be hex like 0x140439380"}
         f = self.db.execute("SELECT * FROM functions WHERE addr=?", (addr,)).fetchone()
+        ov_fn = self.overlays.functions.get(addr) if (self.overlays is not None and self.overlays.enabled) else None
         if not f:
+            if ov_fn:
+                res_ov = {"address": hex(addr), "name": ov_fn.get("name"),
+                          "imported_function_missing": True,
+                          "overlay_l3": {k: v for k, v in ov_fn.items() if k not in ("addr_int",)},
+                          "note": "Entry provided by mounted Overlay Pack (not present in base mhw.db function table)."}
+                rnotes = self.overlays.research_for_address(addr)
+                if rnotes:
+                    res_ov["research_notes"] = rnotes
+                return res_ov
             nxt = self.db.execute(
                 "SELECT addr, fullname FROM functions WHERE addr>=? ORDER BY addr LIMIT 1",
                 (addr,)).fetchone()
-            return {"error": "no function at %s" % hex(addr),
-                    "nearest": dict(nxt) if nxt else None}
+            err_res = {"error": "no function at %s" % hex(addr),
+                       "nearest": dict(nxt) if nxt else None}
+            if self.overlays is not None and self.overlays.enabled:
+                rnotes = self.overlays.research_for_address(addr)
+                if rnotes:
+                    err_res["research_notes"] = rnotes
+            return err_res
 
         comments = []
         for c in self.db.execute(
@@ -370,9 +411,9 @@ class Index:
         sig = self.db.execute(
             "SELECT name, ret, params FROM src_sig WHERE src=?", (addr,)).fetchone()
 
-        return {
+        res_fn = {
             "address": hex(f["addr"]),
-            "name": f["fullname"],
+            "name": (ov_fn.get("name") if (ov_fn and ov_fn.get("name")) else f["fullname"]),
             "module": f["module"],
             "namespace": f["ns"],
             "size": f["size"],
@@ -385,6 +426,21 @@ class Index:
             "strings": strings,
             "locals": locals_,
         }
+        if ov_fn:
+            if ov_fn.get("name") and ov_fn.get("name") != f["fullname"]:
+                res_fn["base_name"] = f["fullname"]
+            if ov_fn.get("summary_zh"):
+                res_fn["overlay_summary_zh"] = ov_fn["summary_zh"]
+            if ov_fn.get("comments"):
+                res_fn["comments"] = list(ov_fn["comments"]) + res_fn["comments"]
+            if ov_fn.get("callsite_comments"):
+                res_fn["callsite_comments"] = ov_fn["callsite_comments"]
+            res_fn["evidence_tier"] = ov_fn.get("evidence_tier", "L3_VERIFIED")
+        if self.overlays is not None and self.overlays.enabled:
+            rnotes = self.overlays.research_for_address(addr)
+            if rnotes:
+                res_fn["research_notes"] = rnotes
+        return res_fn
 
     def names(self, addrs):
         out = []
@@ -453,7 +509,19 @@ class Index:
             "usage": "地址都是 VA（0x14xxxxxxx）；详情用 get_function，区域用 list_region。",
         }
 
+    def tools_list(self):
+        if self.overlays is not None and self.overlays.enabled:
+            return [RESEARCH_TOOL] + list(TOOLS)
+        return list(TOOLS)
+
     def dispatch(self, name, args):
+        if name == "search_research":
+            if self.overlays is None or not self.overlays.enabled:
+                return {"error": "No overlay packs mounted (pass --overlay <dir> or set MHW_OVERLAYS)"}
+            address = args.get("address")
+            lim = max(1, min(int(args.get("limit", 10)), 30))
+            notes = self.overlays.research_for_address(address, limit=lim) if address else self.overlays.search_research(args.get("query", ""), limit=lim)
+            return {"build": "MHW 15.23 / 15539686", "records": notes, "count": len(notes)}
         if name == "search_code":
             return self.search_code(args.get("query", ""), args.get("limit", 8),
                                     args.get("module"))
@@ -479,6 +547,15 @@ class Index:
 
 
 AI_TOOL_NAMES = {t["name"] for t in AI_MCP_TOOLS}
+
+
+RESEARCH_TOOL = {
+    "name": "search_research",
+    "description": "Search mounted Overlay Pack research cards by Chinese/English keywords or exact VA (hot-reloaded from domains/*/research.json).",
+    "inputSchema": {"type": "object", "properties": {
+        "query": {"type": "string"}, "address": {"type": "string"},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 30, "default": 10}}},
+}
 
 
 TOOLS = [
@@ -552,14 +629,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default=DB_PATH)
     ap.add_argument("--ai-db", default=AI_DB_PATH)
+    ap.add_argument("--decomp-db", default=os.environ.get("MHW_DECOMP_DB", ""))
+    ap.add_argument("--overlay", action="append", default=None,
+                    help="Mount an Overlay Pack directory (repeatable; later overrides earlier). Also reads MHW_OVERLAYS.")
     args = ap.parse_args()
     if not os.path.exists(args.db):
         log("database not found: " + args.db + " -- pass --db PATH or set MHW_DB "
             "(this server needs the 250 MB mhw.db that ships next to it)")
         sys.exit(2)
-    index = Index(args.db, ai_db_path=args.ai_db)
-    log("mhw-mcp ready db=%s functions=%d ai_sidecar=%s" % (
-        args.db, index.db_stats()["functions"], bool(index.ai_engine)))
+    ov_dirs = list(args.overlay) if args.overlay else parse_overlay_env()
+    index = Index(args.db, ai_db_path=args.ai_db, overlay_dirs=ov_dirs, decomp_db_path=args.decomp_db or None)
+    ov_cnt = len(index.overlays.packs) if (index.overlays is not None and index.overlays.enabled) else 0
+    log("mhw-mcp ready db=%s functions=%d ai_sidecar=%s overlays=%d" % (
+        args.db, index.db_stats()["functions"], bool(index.ai_engine), ov_cnt))
 
     for line in sys.stdin:
         line = line.strip()
@@ -584,7 +666,7 @@ def main():
         elif method == "ping":
             send({"jsonrpc": "2.0", "id": rid, "result": {}})
         elif method == "tools/list":
-            send({"jsonrpc": "2.0", "id": rid, "result": {"tools": TOOLS}})
+            send({"jsonrpc": "2.0", "id": rid, "result": {"tools": index.tools_list()}})
         elif method == "tools/call":
             params = req.get("params") or {}
             name = params.get("name")

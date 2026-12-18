@@ -35,7 +35,17 @@ Automatically mounted read-only when `data/semantic_ai.db` is present.
 
 ---
 
-## 3. Recommended Modding Workflow
+## 3. Optional Overlay Tool (`--overlay`)
+
+Automatically enabled only when one or more Overlay Packs are mounted (see [OVERLAYS.md](OVERLAYS.md)):
+
+| Tool | Purpose | Key Parameters |
+| :--- | :--- | :--- |
+| `search_research` | Search hot-reloaded `domains/*/research.json` cards by Chinese/English keywords or exact VA | `query`, `address`, `limit` (default 10) |
+
+---
+
+## 4. Recommended Modding Workflow
 
 1. **Locate candidate functions**:
    - Known class/symbol: `list_module("uPlayer")` or `grep_code("L2SnakeFire", scope="names")`.

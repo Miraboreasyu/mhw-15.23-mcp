@@ -72,6 +72,14 @@ my-findings/
       "inferred_type": "f32",
       "summary_zh": "当前耐力值（实机验证）"
     }
+  ],
+  "data_symbols": [
+    {
+      "addr": "0x1451c4480",
+      "name": "sMhRender::Instance",
+      "type": "pointer",
+      "ns": "sMhRender"
+    }
   ]
 }
 ```

@@ -68,6 +68,7 @@ class OverlayRegistry:
         self.concepts: dict[str, list[str]] = {}
         self.functions: dict[int, dict[str, Any]] = {}        # addr -> L3 override dict
         self.struct_fields: dict[tuple[str, int], dict[str, Any]] = {}  # (owner_lower, offset) -> field override
+        self.data_symbols: dict[int, dict[str, Any]] = {}     # addr -> verified global/data symbol dict
         self.decomp_db_path: Path | None = None
 
         # Hot-reload cache for research.json files: path -> (mtime_ns, records)
@@ -101,6 +102,7 @@ class OverlayRegistry:
         self.concepts.clear()
         self.functions.clear()
         self.struct_fields.clear()
+        self.data_symbols.clear()
         self.decomp_db_path = None
 
         for pdir in self.dirs:
@@ -136,9 +138,10 @@ class OverlayRegistry:
                 except Exception:
                     pass
 
-            # 2. Symbols / L3 overrides & verified struct_fields
+            # 2. Symbols / L3 overrides, verified struct_fields & data_symbols
             f_cnt = 0
             sf_cnt = 0
+            ds_cnt = 0
             domains_loaded: list[str] = []
             for dom_name, sym_file in self._iter_pack_files(pdir, "symbols.json"):
                 if dom_name and dom_name not in domains_loaded:
@@ -182,6 +185,26 @@ class OverlayRegistry:
                     self.struct_fields[(owner.lower(), off)] = srec
                     sf_cnt += 1
 
+                for ds in data.get("data_symbols") or []:
+                    if not isinstance(ds, dict):
+                        continue
+                    addr = parse_hex_addr(ds.get("addr"))
+                    nm = str(ds.get("name") or "").strip()
+                    if addr is None or not nm:
+                        continue
+                    drec = {
+                        "addr_int": addr,
+                        "address": f"0x{addr:x}",
+                        "name": nm,
+                        "type": str(ds.get("type") or ""),
+                        "namespace": str(ds.get("ns") or ds.get("namespace") or (nm.split("::")[0] if "::" in nm else "Global")),
+                        "domain": dom_name or meta["name"],
+                        "overlay": meta["name"],
+                        "evidence_tier": str(ds.get("evidence_tier") or "L3_VERIFIED"),
+                    }
+                    self.data_symbols[addr] = drec
+                    ds_cnt += 1
+
             # 3. Optional local/decomp_cache.db (later overlay wins)
             local_dec = pdir / "local" / "decomp_cache.db"
             if local_dec.is_file():
@@ -190,6 +213,7 @@ class OverlayRegistry:
             meta["domains"] = domains_loaded
             meta["l3_functions"] = f_cnt
             meta["struct_fields"] = sf_cnt
+            meta["data_symbols"] = ds_cnt
             meta["concepts_terms"] = c_added
             self.packs.append(meta)
 
@@ -336,12 +360,37 @@ class OverlayRegistry:
         scored.sort(key=lambda x: -x[0])
         return [self._clean_record(r) for _, r in scored[:limit]]
 
+    def search_data_symbols(self, pattern: str, limit: int = 20, regex: bool = False) -> list[dict[str, Any]]:
+        pat = (pattern or "").strip()
+        if not pat or not self.data_symbols:
+            return []
+        out = []
+        if regex:
+            try:
+                rx = re.compile(pat, re.IGNORECASE)
+            except re.error:
+                return []
+            for d in self.data_symbols.values():
+                if rx.search(d["name"]):
+                    out.append(d)
+                    if len(out) >= limit:
+                        break
+        else:
+            pl = pat.lower()
+            for d in self.data_symbols.values():
+                if pl in d["name"].lower():
+                    out.append(d)
+                    if len(out) >= limit:
+                        break
+        return out
+
     def summary(self) -> dict[str, Any]:
         recs = self._refresh_research()
         return {
             "packs": self.packs,
             "total_l3_functions": len(self.functions),
             "total_struct_fields": len(self.struct_fields),
+            "total_data_symbols": len(self.data_symbols),
             "total_research_cards": len(recs),
             "decomp_cache_overlay": str(self.decomp_db_path) if self.decomp_db_path else None,
         }

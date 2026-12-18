@@ -233,11 +233,21 @@ class Index:
 
         # data symbols are often the mod-relevant knobs (tables, arrays, params)
         dres = []
+        seen_d_addrs = set()
+        if self.overlays is not None and self.overlays.enabled and query.split():
+            for d in self.overlays.search_data_symbols(query.split()[0], limit=5):
+                seen_d_addrs.add(d["address"].lower())
+                dres.append({"address": d["address"], "name": d["name"],
+                             "type": d["type"], "namespace": d["namespace"],
+                             "evidence_tier": d["evidence_tier"]})
         try:
             for d in self.db.execute(
                     "SELECT addr, name, type, ns FROM data WHERE name LIKE ? LIMIT 5",
                     ("%" + query.split()[0] + "%",)):
-                dres.append({"address": hex(d["addr"]), "name": d["name"],
+                hx = hex(d["addr"]).lower()
+                if hx in seen_d_addrs:
+                    continue
+                dres.append({"address": hx, "name": d["name"],
                              "type": d["type"], "namespace": d["ns"]})
         except Exception:
             pass
@@ -328,14 +338,34 @@ class Index:
                                 "referenced_by": [{"address": hex(x["addr"]),
                                                    "name": x["fullname"]} for x in refs]})
         if "data" in want and len(matches) < limit * 4:
+            ov_data = (
+                self.overlays.search_data_symbols(pat, limit=limit, regex=regex)
+                if (self.overlays is not None and self.overlays.enabled)
+                else []
+            )
+            seen_d_addrs = set()
+            d_cnt = 0
+            for d in ov_data:
+                hx = d["address"].lower()
+                seen_d_addrs.add(hx)
+                d_cnt += 1
+                matches.append({"kind": "data", "address": hx,
+                                "name": d["name"], "type": d["type"],
+                                "namespace": d["namespace"],
+                                "evidence_tier": d["evidence_tier"],
+                                "text": snip(d["name"])})
             rows = self.db.execute(
                 "SELECT addr, name, type, ns FROM data WHERE " + expr("name") +
                 " ORDER BY addr LIMIT ?", (pat, limit)).fetchall()
-            counts["data"] = len(rows)
             for r in rows:
-                matches.append({"kind": "data", "address": hex(r["addr"]),
+                hx = hex(r["addr"]).lower()
+                if hx in seen_d_addrs:
+                    continue
+                d_cnt += 1
+                matches.append({"kind": "data", "address": hx,
                                 "name": (r["ns"] + "::" if r["ns"] else "") + r["name"],
                                 "type": r["type"], "text": snip(r["name"])})
+            counts["data"] = d_cnt
         if "locals" in want and len(matches) < limit * 5:
             rows = self.db.execute(
                 "SELECT l.func, l.var, l.type, l.comment, f.fullname FROM locals l "

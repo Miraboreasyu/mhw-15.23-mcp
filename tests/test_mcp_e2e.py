@@ -121,6 +121,12 @@ def main() -> int:
                         "inferred_type": "u32",
                         "summary_zh": "测试合成验证字段",
                     }],
+                    "data_symbols": [{
+                        "addr": "0x145999000",
+                        "name": "DemoOverlay::SyntheticGlobalSingleton",
+                        "type": "pointer",
+                        "ns": "DemoOverlay",
+                    }],
                 }),
                 encoding="utf-8",
             )
@@ -131,6 +137,7 @@ def main() -> int:
                 {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "search_semantic", "arguments": {"query": "UniqueOverlayMarker99", "min_tier": "L3_VERIFIED"}}},
                 {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "lookup_struct_field", "arguments": {"owner": "uPlayer", "offset": "0x13ed0"}}},
                 {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "get_semantic_card", "arguments": {"address": "0x140659ff0"}}},
+                {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "grep_code", "arguments": {"pattern": "SyntheticGlobalSingleton", "scope": "data"}}},
             ]
             r_ov = run_mcp_session(db_path, str(ai_path), reqs_ov, overlays=[str(ov)])
             ov_tools = [t["name"] for t in r_ov[1]["result"]["tools"]]
@@ -144,7 +151,9 @@ def main() -> int:
             assert any(f["semantic_name"] == "mSyntheticVerifiedField" and f["evidence_tier"] == "L3_VERIFIED" for f in sf_l3["fields"])
             card = json.loads(r_ov[5]["result"]["content"][0]["text"])
             assert card["semantics"]["evidence_tier"] == "L3_VERIFIED" and len(card.get("research_notes", [])) == 1
-            print("[PASS] Overlay Pack Mode: 14 tools, search_research, L3_VERIFIED promotion, struct_field & card enrichment OK")
+            gd = json.loads(r_ov[6]["result"]["content"][0]["text"])
+            assert gd["counts"]["data"] == 1 and gd["matches"][0]["name"] == "DemoOverlay::SyntheticGlobalSingleton"
+            print("[PASS] Overlay Pack Mode: 14 tools, search_research, L3_VERIFIED promotion, struct_field, data_symbols & card enrichment OK")
     else:
         print(f"[SKIP] Hybrid/Overlay Mode (no {ai_path})")
 

@@ -1741,7 +1741,7 @@ AI_MCP_TOOLS = [
     },
     {
         "name": "get_subsystem_atlas",
-        "description": "List all MHW subsystems or get a detailed Mod-entry atlas (top classes, singletons, L3/Codex functions) for one subsystem.",
+        "description": "List all MHW subsystems or get a detailed Mod-entry atlas (top classes, singletons, and highest-tier entry functions) for one subsystem.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1752,20 +1752,20 @@ AI_MCP_TOOLS = [
     },
     {
         "name": "get_semantic_card",
-        "description": "Get full Mod-action card for one address: AI semantics, review status, callers/callees summaries, strings, class layout, and optional decompiled C.",
+        "description": "Get full dossier for one address: semantic summary, review status, callers/callees summaries, strings, class layout, and optional decompiled C (include_decomp/readable require a local decomp_cache.db via --decomp-db or overlay local/).",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "address": {"type": "string", "description": "Hex address (e.g. 0x140659ff0)."},
-                "include_decomp": {"type": "boolean", "default": False},
-                "readable": {"type": "boolean", "default": False, "description": "Render dual-display semantic pseudo-C with inline names & official offsets."},
+                "include_decomp": {"type": "boolean", "default": False, "description": "Include raw decompiled C if local decomp_cache.db is configured."},
+                "readable": {"type": "boolean", "default": False, "description": "Render dual-display semantic pseudo-C (requires local decomp_cache.db)."},
             },
             "required": ["address"],
         },
     },
     {
         "name": "ai_db_stats",
-        "description": "Live coverage statistics of semantic_ai.db (tier breakdown, Codex review status, struct fields, sizeof count, job queue).",
+        "description": "Live coverage statistics of semantic_ai.db (tier breakdown, struct layouts/fields, embeddings, dense backend, and mounted overlays).",
         "inputSchema": {"type": "object", "properties": {}},
     },
 ]
@@ -1773,7 +1773,11 @@ AI_MCP_TOOLS = [
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    ap = argparse.ArgumentParser(description="CLI tester for Phase 4 semantic_query engine.")
+    ap = argparse.ArgumentParser(description="CLI query tool for mhw-15.23-mcp semantic_ai.db.")
+    ap.add_argument("--db", default=str(DEFAULT_MHW_DB), help="Path to mhw.db")
+    ap.add_argument("--ai-db", default=str(DEFAULT_AI_DB), help="Path to semantic_ai.db")
+    ap.add_argument("--decomp-db", default=os.environ.get("MHW_DECOMP_DB", ""), help="Optional path to local decomp_cache.db")
+    ap.add_argument("--overlay", action="append", default=None, help="Mount an Overlay Pack directory (repeatable)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p1 = sub.add_parser("search")
@@ -1803,7 +1807,12 @@ def main() -> int:
     sub.add_parser("stats")
 
     args = ap.parse_args()
-    eng = SemanticQueryEngine()
+    eng = SemanticQueryEngine(
+        ai_db=args.ai_db,
+        mhw_db=args.db,
+        decomp_db=args.decomp_db or DEFAULT_DECOMP_DB,
+        overlays=args.overlay,
+    )
     try:
         if args.cmd == "search":
             res = eng.search_semantic(args.query, subsystem=args.subsystem, min_tier=args.min_tier, limit=args.limit)
